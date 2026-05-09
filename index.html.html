@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPACE BORN — Leadership Command</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,300;0,400;0,500;1,300&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #03050f;
+    --deep: #060c1f;
+    --panel: #0a1228;
+    --card: #0d1630;
+    --border: #1a2a50;
+    --border-glow: #1e3a7a;
+    --accent: #00c8ff;
+    --accent2: #7b4fff;
+    --accent3: #ff6b35;
+    --gold: #ffd700;
+    --green: #00ff9d;
+    --red: #ff3b5c;
+    --muted: #3a4a6a;
+    --text: #c8d8f0;
+    --text-dim: #6a7a9a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--void); color:var(--text); font-family:'Exo 2',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  #starfield { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+  .star { position:absolute; background:white; border-radius:50%; animation:twinkle var(--dur,3s) ease-in-out infinite; }
+  @keyframes twinkle { 0%,100%{opacity:var(--op,.5)} 50%{opacity:.1} }
+  .nebula { position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0; }
+  .nebula-1 { width:600px;height:400px; background:radial-gradient(ellipse,rgba(123,79,255,.08) 0%,transparent 70%); top:-100px;right:-100px; }
+  .nebula-2 { width:500px;height:500px; background:radial-gradient(ellipse,rgba(0,200,255,.06) 0%,transparent 70%); bottom:200px;left:-100px; }
+
+  #app { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:0 24px 60px; }
+
+  /* LOADER */
+  #loader {
+    position:fixed; inset:0; background:var(--void); z-index:999;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+  }
+  .loader-logo { font-family:'Orbitron',monospace; font-size:28px; font-weight:900; letter-spacing:0.2em; color:white; }
+  .loader-sub { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--accent); letter-spacing:0.3em; }
+  .loader-bar-wrap { width:240px; height:2px; background:var(--border); border-radius:1px; overflow:hidden; }
+  .loader-bar { height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); width:0; animation:load 1.5s ease forwards; }
+  @keyframes load { to{width:100%} }
+  .loader-msg { font-size:12px; color:var(--text-dim); margin-top:4px; }
+
+  /* AUTH */
+  #authBanner {
+    background:linear-gradient(135deg,rgba(123,79,255,.15),rgba(0,200,255,.1));
+    border:1px solid var(--border-glow);
+    border-radius:10px;
+    padding:12px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:20px;
+  }
+  .auth-status { display:flex; align-items:center; gap:10px; font-size:13px; }
+  .auth-dot { width:8px;height:8px;border-radius:50%;background:var(--red); }
+  .auth-dot.authed { background:var(--green); box-shadow:0 0 8px var(--green); }
+  .auth-form { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  #pwdInput { width:180px; font-family:'Share Tech Mono',monospace; letter-spacing:0.1em; }
+
+  /* HEADER */
+  header { padding:32px 0 24px; border-bottom:1px solid var(--border); margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+  .logo-block { display:flex; align-items:center; gap:16px; }
+  .logo-icon { width:52px;height:52px; background:linear-gradient(135deg,var(--accent2),var(--accent)); border-radius:12px; display:flex;align-items:center;justify-content:center; font-size:24px; box-shadow:0 0 30px rgba(123,79,255,.5); flex-shrink:0; }
+  .logo-text { font-family:'Orbitron',monospace; }
+  .logo-title { font-size:22px;font-weight:900;letter-spacing:.15em;color:white; }
+  .logo-sub { font-size:10px;letter-spacing:.3em;color:var(--accent);margin-top:2px;text-transform:uppercase; }
+  .header-right { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  select,input[type="text"],input[type="date"],input[type="password"],textarea {
+    background:var(--panel); border:1px solid var(--border); color:var(--text);
+    font-family:'Exo 2',sans-serif; font-size:13px; border-radius:6px; padding:7px 12px;
+    outline:none; transition:border-color .2s,box-shadow .2s;
+  }
+  select:focus,input:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 10px rgba(0,200,255,.2); }
+  select { cursor:pointer; }
+
+  .btn { font-family:'Orbitron',monospace; font-size:11px; font-weight:600; letter-spacing:.1em; padding:8px 18px; border-radius:6px; border:none; cursor:pointer; transition:all .2s; text-transform:uppercase; }
+  .btn-primary { background:linear-gradient(135deg,var(--accent2),var(--accent)); color:white; box-shadow:0 0 15px rgba(123,79,255,.4); }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 0 25px rgba(123,79,255,.6); }
+  .btn-danger { background:rgba(255,59,92,.15); color:var(--red); border:1px solid rgba(255,59,92,.3); }
+  .btn-danger:hover { background:rgba(255,59,92,.25); }
+  .btn-success { background:rgba(0,255,157,.12); color:var(--green); border:1px solid rgba(0,255,157,.3); }
+  .btn-ghost { background:transparent; color:var(--text-dim); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-sm { padding:5px 12px; font-size:10px; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  .tabs { display:flex; gap:4px; margin-bottom:28px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .tab { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:.12em; padding:10px 20px; background:transparent; border:none; border-bottom:2px solid transparent; color:var(--text-dim); cursor:pointer; transition:all .2s; text-transform:uppercase; margin-bottom:-1px; white-space:nowrap; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  .week-banner { background:linear-gradient(135deg,rgba(10,18,40,.9),rgba(13,22,48,.9)); border:1px solid var(--border-glow); border-radius:12px; padding:16px 24px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; box-shadow:inset 0 1px 0 rgba(0,200,255,.1); }
+  .week-name { font-family:'Orbitron',monospace; font-size:16px; font-weight:700; color:white; }
+  .week-dates { font-size:12px; color:var(--text-dim); margin-top:2px; }
+  .week-label { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--text-dim); }
+
+  .section-title { font-family:'Orbitron',monospace; font-size:13px; font-weight:700; letter-spacing:.15em; color:var(--accent); text-transform:uppercase; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .section-title::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border-glow),transparent); }
+
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px; transition:border-color .2s; }
+  .card:hover { border-color:var(--border-glow); }
+
+  .leader-row { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 20px; margin-bottom:10px; display:grid; grid-template-columns:200px 1fr 1fr 1fr 1fr auto; align-items:center; gap:16px; transition:border-color .2s; }
+  .leader-row:hover { border-color:var(--border-glow); }
+  .leader-name { font-family:'Orbitron',monospace; font-size:12px; font-weight:600; color:white; display:flex; align-items:center; gap:8px; }
+  .rank-badge { font-size:9px; padding:2px 7px; border-radius:20px; font-family:'Share Tech Mono',monospace; letter-spacing:.05em; white-space:nowrap; }
+  .rank-r4 { background:rgba(255,215,0,.15); color:var(--gold); border:1px solid rgba(255,215,0,.3); }
+  .rank-trial { background:rgba(123,79,255,.15); color:var(--accent2); border:1px solid rgba(123,79,255,.3); }
+
+  .toggle-group { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .toggle-label { font-size:9px; color:var(--text-dim); letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+  .toggle { width:44px;height:22px; border-radius:11px; border:none; cursor:pointer; position:relative; transition:all .3s; flex-shrink:0; }
+  .toggle.on { background:linear-gradient(90deg,var(--green),#00cc7d); box-shadow:0 0 10px rgba(0,255,157,.4); }
+  .toggle.off { background:var(--muted); }
+  .toggle::after { content:''; position:absolute; width:16px;height:16px; background:white; border-radius:50%; top:3px; transition:left .3s; box-shadow:0 2px 4px rgba(0,0,0,.3); }
+  .toggle.on::after { left:25px; }
+  .toggle.off::after { left:3px; }
+  .toggle:disabled { opacity:.5; cursor:not-allowed; }
+
+  .complaint-card { background:rgba(255,59,92,.05); border:1px solid rgba(255,59,92,.2); border-radius:10px; padding:16px 20px; margin-bottom:10px; }
+  .tag { font-size:10px; font-family:'Share Tech Mono',monospace; padding:2px 8px; border-radius:4px; }
+  .tag-severity-low { background:rgba(0,255,157,.1); color:var(--green); }
+  .tag-severity-med { background:rgba(255,165,0,.1); color:orange; }
+  .tag-severity-high { background:rgba(255,59,92,.15); color:var(--red); }
+  .tag-resolved { background:rgba(0,200,255,.1); color:var(--accent); }
+  .tag-open { background:rgba(255,59,92,.1); color:var(--red); }
+
+  .r4-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .r4-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; position:relative; overflow:hidden; transition:all .2s; }
+  .r4-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:linear-gradient(90deg,var(--gold),transparent); }
+  .r4-card:hover { border-color:rgba(255,215,0,.3); }
+
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
+  .stat-box { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; text-align:center; }
+  .stat-val { font-family:'Orbitron',monospace; font-size:24px; font-weight:700; color:white; }
+  .stat-label { font-size:10px; color:var(--text-dim); letter-spacing:.1em; text-transform:uppercase; margin-top:4px; }
+
+  .history-week { background:var(--card); border:1px solid var(--border); border-radius:10px; margin-bottom:10px; overflow:hidden; }
+  .history-week-header { padding:14px 20px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:background .2s; }
+  .history-week-header:hover { background:rgba(255,255,255,.02); }
+  .history-week-body { padding:16px 20px; border-top:1px solid var(--border); display:none; }
+  .history-week-body.open { display:block; }
+  .expand-icon { color:var(--text-dim); font-size:14px; transition:transform .2s; }
+  .expand-icon.open { transform:rotate(90deg); }
+
+  .modal-overlay { position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(3,5,15,.85); backdrop-filter:blur(6px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .modal { background:var(--deep); border:1px solid var(--border-glow); border-radius:14px; padding:28px; width:100%; max-width:520px; box-shadow:0 0 60px rgba(0,200,255,.1); max-height:90vh; overflow-y:auto; }
+  .modal-title { font-family:'Orbitron',monospace; font-size:14px; font-weight:700; color:var(--accent); letter-spacing:.15em; margin-bottom:20px; text-transform:uppercase; }
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:11px; color:var(--text-dim); letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; display:block; font-family:'Share Tech Mono',monospace; }
+  .form-group input,.form-group select,.form-group textarea { width:100%; display:block; }
+  textarea { resize:vertical; min-height:80px; }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; }
+
+  .empty-notice { text-align:center; padding:40px; color:var(--text-dim); font-size:13px; font-style:italic; }
+  .empty-notice .icon { font-size:32px; margin-bottom:10px; }
+
+  .dot { width:8px;height:8px; border-radius:50%; display:inline-block; }
+  .dot-green { background:var(--green); box-shadow:0 0 6px var(--green); }
+  .dot-red { background:var(--red); }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+  .toast-item { background:var(--deep); border:1px solid var(--border-glow); border-radius:8px; padding:12px 18px; font-size:13px; color:var(--text); box-shadow:0 0 20px rgba(0,200,255,.15); animation:slideIn .3s ease; display:flex; align-items:center; gap:10px; }
+  .toast-item.error { border-color:rgba(255,59,92,.4); }
+  @keyframes slideIn { from{transform:translateX(60px);opacity:0} to{transform:none;opacity:1} }
+
+  /* SPINNER */
+  .spinner { width:16px;height:16px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .6s linear infinite; display:inline-block; vertical-align:middle; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .admin-only { display:none; }
+  .admin-only.visible { display:unset; }
+  .admin-only-flex { display:none; }
+  .admin-only-flex.visible { display:flex; }
+
+  ::-webkit-scrollbar { width:6px;height:6px; }
+  ::-webkit-scrollbar-track { background:var(--deep); }
+  ::-webkit-scrollbar-thumb { background:var(--border-glow); border-radius:3px; }
+  .hidden { display:none !important; }
+
+  @media(max-width:900px){ .leader-row{grid-template-columns:1fr 1fr;} .leader-row .leader-name{grid-column:1/-1;} }
+  @media(max-width:600px){ .leader-row{grid-template-columns:1fr 1fr;gap:10px;} .stats-row{grid-template-columns:repeat(2,1fr);} }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">🚀 SPACE BORN</div>
+  <div class="loader-sub">Leadership Command · Initializing</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  <div class="loader-msg" id="loaderMsg">Connecting to command database...</div>
+</div>
+
+<div id="starfield"></div>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+
+<div id="app" class="hidden">
+
+  <header>
+    <div class="logo-block">
+      <div class="logo-icon">🚀</div>
+      <div class="logo-text">
+        <div class="logo-title">SPACE BORN</div>
+        <div class="logo-sub">Leadership Command · ROK Restart</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-family:'Share Tech Mono';font-size:11px;color:var(--text-dim)">WEEK</span>
+        <select id="weekSelect" onchange="switchWeek(this.value)"></select>
+      </div>
+      <button class="btn btn-primary admin-only" id="newWeekBtn" onclick="openNewWeekModal()">+ NEW WEEK</button>
+    </div>
+  </header>
+
+  <!-- AUTH BANNER -->
+  <div id="authBanner">
+    <div class="auth-status">
+      <div class="auth-dot" id="authDot"></div>
+      <span id="authLabel">Viewing as guest — read only</span>
+    </div>
+    <div class="auth-form" id="loginForm">
+      <input type="password" id="pwdInput" placeholder="Admin password" onkeydown="if(event.key==='Enter')login()">
+      <button class="btn btn-primary btn-sm" onclick="login()">UNLOCK</button>
+    </div>
+    <div class="hidden" id="logoutForm">
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Lock Session</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('activity',this)">📡 Activity Log</button>
+    <button class="tab" onclick="switchTab('complaints',this)">⚠️ Complaints</button>
+    <button class="tab" onclick="switchTab('trials',this)">🔬 Trial Officers</button>
+    <button class="tab" onclick="switchTab('r4s',this)">⭐ R4 Roster</button>
+    <button class="tab" onclick="switchTab('history',this)">🕰 Week History</button>
+  </div>
+
+  <div class="week-banner" id="weekBanner">
+    <div>
+      <div class="week-label">CURRENT OPERATION</div>
+      <div class="week-name" id="weekBannerName">—</div>
+      <div class="week-dates" id="weekBannerDates">—</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-ghost btn-sm admin-only" id="editWeekBtn" onclick="openEditWeekModal()">✏️ Edit Week</button>
+      <button class="btn btn-danger btn-sm admin-only" id="delWeekBtn" onclick="deleteCurrentWeek()">🗑 Delete</button>
+    </div>
+  </div>
+
+  <!-- ACTIVITY -->
+  <div id="tab-activity">
+    <div class="stats-row" id="activityStats"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div class="section-title" style="margin-bottom:0;flex:1;">LEADER ACTIVITY TRACKER</div>
+      <button class="btn btn-primary btn-sm admin-only" id="addLeaderBtn" onclick="openAddLeaderModal()">+ ADD LEADER</button>
+    </div>
+    <div style="display:grid;grid-template-columns:200px 1fr 1fr 1fr 1fr auto;gap:16px;padding:8px 20px;margin-bottom:6px;">
+      <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono'">NAME</div>
+      <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono';text-align:center">RECRUIT AD</div>
+      <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono';text-align:center">MEMBER INTERACTION</div>
+      <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono';text-align:center">ALLIANCE ACTIVITY</div>
+      <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono'">NOTES</div>
+      <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono'"></div>
+    </div>
+    <div id="leaderList"></div>
+  </div>
+
+  <!-- COMPLAINTS -->
+  <div id="tab-complaints" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+      <div class="section-title" style="margin-bottom:0;flex:1;">MEMBER COMPLAINTS</div>
+      <button class="btn btn-primary btn-sm admin-only" id="addComplaintBtn" onclick="openAddComplaintModal()">+ LOG COMPLAINT</button>
+    </div>
+    <div id="complaintList"></div>
+  </div>
+
+  <!-- TRIALS -->
+  <div id="tab-trials" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+      <div class="section-title" style="margin-bottom:0;flex:1;">TRIAL OFFICERS UNDER OBSERVATION</div>
+      <button class="btn btn-primary btn-sm admin-only" id="addTrialBtn" onclick="openAddTrialModal()">+ ADD TRIAL OFFICER</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:20px;">Officers being evaluated — not yet officially R4.</p>
+    <div id="trialList"></div>
+  </div>
+
+  <!-- R4s -->
+  <div id="tab-r4s" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+      <div class="section-title" style="margin-bottom:0;flex:1;">OFFICIAL R4 ROSTER</div>
+      <button class="btn btn-primary btn-sm admin-only" id="addR4Btn" onclick="openAddR4Modal()">+ ADD R4</button>
+    </div>
+    <div id="r4Grid" class="r4-grid"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="hidden">
+    <div class="section-title">PREVIOUS WEEKS ARCHIVE</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay hidden" id="weekModal">
+  <div class="modal">
+    <div class="modal-title" id="weekModalTitle">NEW OPERATION WEEK</div>
+    <div class="form-group"><label class="form-label">Week Name</label><input type="text" id="wm-name" placeholder="e.g. Week 3 — Operation Starfall"></div>
+    <div class="form-group"><label class="form-label">Start Date</label><input type="date" id="wm-start"></div>
+    <div class="form-group"><label class="form-label">End Date</label><input type="date" id="wm-end"></div>
+    <div class="form-group"><label class="form-label">Notes / Objectives</label><textarea id="wm-notes" placeholder="Goals for this week..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('weekModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWeek()">SAVE WEEK</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="leaderModal">
+  <div class="modal">
+    <div class="modal-title" id="leaderModalTitle">ADD LEADER</div>
+    <div class="form-group"><label class="form-label">In-Game Name</label><input type="text" id="lm-name" placeholder="Governor name"></div>
+    <div class="form-group"><label class="form-label">Rank</label><select id="lm-rank"><option value="r4">R4</option><option value="trial">Trial Officer</option><option value="r5">R5</option></select></div>
+    <div class="form-group"><label class="form-label">Role / Responsibility</label><input type="text" id="lm-role" placeholder="e.g. Recruitment Lead"></div>
+    <div class="form-group"><label class="form-label">Notes</label><textarea id="lm-notes"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('leaderModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLeader()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="complaintModal">
+  <div class="modal">
+    <div class="modal-title" id="complaintModalTitle">LOG COMPLAINT</div>
+    <div class="form-group"><label class="form-label">Reported By</label><input type="text" id="cm-from" placeholder="Member name"></div>
+    <div class="form-group"><label class="form-label">Against</label><input type="text" id="cm-against" placeholder="Who is this about?"></div>
+    <div class="form-group"><label class="form-label">Details</label><textarea id="cm-text" placeholder="What happened..."></textarea></div>
+    <div class="form-group"><label class="form-label">Severity</label><select id="cm-severity"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></div>
+    <div class="form-group"><label class="form-label">Status</label><select id="cm-status"><option value="open">Open</option><option value="resolved">Resolved</option></select></div>
+    <div class="form-group"><label class="form-label">Resolution Notes</label><textarea id="cm-resolution"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('complaintModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveComplaint()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="trialModal">
+  <div class="modal">
+    <div class="modal-title" id="trialModalTitle">ADD TRIAL OFFICER</div>
+    <div class="form-group"><label class="form-label">In-Game Name</label><input type="text" id="tm-name" placeholder="Governor name"></div>
+    <div class="form-group"><label class="form-label">Trial Start Date</label><input type="date" id="tm-date"></div>
+    <div class="form-group"><label class="form-label">Responsibilities</label><textarea id="tm-resp"></textarea></div>
+    <div class="form-group"><label class="form-label">Observations</label><textarea id="tm-notes"></textarea></div>
+    <div class="form-group"><label class="form-label">Status</label><select id="tm-status"><option value="observing">Under Observation</option><option value="promoted">Promoted to R4</option><option value="dismissed">Dismissed</option></select></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('trialModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTrial()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="r4Modal">
+  <div class="modal">
+    <div class="modal-title" id="r4ModalTitle">ADD R4 OFFICER</div>
+    <div class="form-group"><label class="form-label">In-Game Name</label><input type="text" id="rm-name"></div>
+    <div class="form-group"><label class="form-label">Role / Department</label><input type="text" id="rm-role" placeholder="e.g. War Coordination"></div>
+    <div class="form-group"><label class="form-label">Responsibilities</label><textarea id="rm-resp"></textarea></div>
+    <div class="form-group"><label class="form-label">Date Promoted to R4</label><input type="date" id="rm-date"></div>
+    <div class="form-group"><label class="form-label">Status</label><select id="rm-status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="on-leave">On Leave</option></select></div>
+    <div class="form-group"><label class="form-label">Notes</label><textarea id="rm-notes"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('r4Modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveR4()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG — paste your Apps Script URL here
+// ══════════════════════════════════════════════
+const API_URL = "https://script.google.com/macros/s/AKfycbzf9vw-hTzzW-UY2L0TIbDRzljnuS9H4jAB-k8LyvHqKXzdeuE5U8b3adAVNMS3rin-cg/exec";
+// Example: "https://script.google.com/macros/s/AKfycb.../exec"
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let isAdmin = false;
+let pwd = "";
+let data = { weeks: [], leaders: [], complaints: [], trials: [], r4s: [] };
+let currentWeekId = null;
+let editingId = null;
+
+// ══════════════════════════════════════════════
+//  API
+// ══════════════════════════════════════════════
+async function api(params) {
+  if (isAdmin) params.pwd = pwd;
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(API_URL + "?" + qs);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || "API error");
+  return json;
+}
+
+async function loadData() {
+  const res = await api({ action: "getData" });
+  data = res.data;
+  // Normalize bool fields
+  data.leaders = (data.leaders||[]).map(l => ({
+    ...l,
+    recruitAd: isTruthy(l.recruitAd),
+    memberInteraction: isTruthy(l.memberInteraction),
+    allianceActivity: isTruthy(l.allianceActivity),
+  }));
+}
+
+function isTruthy(v) { return v === true || v === "TRUE" || v === "true"; }
+
+// ══════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════
+async function login() {
+  const p = document.getElementById('pwdInput').value;
+  if (!p) return;
+  try {
+    const res = await api({ action: "checkAuth", pwd: p });
+    if (res.authed) {
+      pwd = p;
+      isAdmin = true;
+      sessionStorage.setItem('sb_pwd', p);
+      setAdminUI(true);
+      toast("🔓 Admin access granted", "success");
+    } else {
+      toast("Wrong password", "error");
+    }
+  } catch(e) { toast(e.message, "error"); }
+}
+
+function logout() {
+  isAdmin = false; pwd = "";
+  sessionStorage.removeItem('sb_pwd');
+  setAdminUI(false);
+  toast("Session locked");
+}
+
+function setAdminUI(admin) {
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('visible', admin));
+  document.querySelectorAll('.admin-only-flex').forEach(el => el.classList.toggle('visible', admin));
+  document.getElementById('authDot').classList.toggle('authed', admin);
+  document.getElementById('authLabel').textContent = admin ? 'Admin — full edit access' : 'Viewing as guest — read only';
+  document.getElementById('loginForm').classList.toggle('hidden', admin);
+  document.getElementById('logoutForm').classList.toggle('hidden', !admin);
+  renderAll();
+}
+
+// ══════════════════════════════════════════════
+//  WEEKS
+// ══════════════════════════════════════════════
+function getWeeks() { return [...(data.weeks||[])].sort((a,b) => (b.created||0)-(a.created||0)); }
+function getWeek(id) { return (data.weeks||[]).find(w => w.id === id) || null; }
+
+function openNewWeekModal() {
+  editingId = null;
+  document.getElementById('weekModalTitle').textContent = 'NEW OPERATION WEEK';
+  ['wm-name','wm-start','wm-end','wm-notes'].forEach(id => document.getElementById(id).value = '');
+  showModal('weekModal');
+}
+function openEditWeekModal() {
+  if (!currentWeekId) return;
+  const w = getWeek(currentWeekId);
+  editingId = currentWeekId;
+  document.getElementById('weekModalTitle').textContent = 'EDIT WEEK';
+  document.getElementById('wm-name').value = w.name || '';
+  document.getElementById('wm-start').value = w.start || '';
+  document.getElementById('wm-end').value = w.end || '';
+  document.getElementById('wm-notes').value = w.notes || '';
+  showModal('weekModal');
+}
+async function saveWeek() {
+  const name = document.getElementById('wm-name').value.trim();
+  if (!name) { alert('Name required'); return; }
+  const params = {
+    action: 'saveWeek',
+    id: editingId || 'new',
+    name,
+    start: document.getElementById('wm-start').value,
+    end: document.getElementById('wm-end').value,
+    notes: document.getElementById('wm-notes').value,
+  };
+  try {
+    const res = await api(params);
+    closeModal('weekModal');
+    await loadData();
+    if (!editingId) currentWeekId = res.id;
+    renderWeekSelect();
+    renderAll();
+    toast("Week saved ✓");
+  } catch(e) { toast(e.message, "error"); }
+}
+async function deleteCurrentWeek() {
+  if (!currentWeekId) return;
+  const w = getWeek(currentWeekId);
+  if (!confirm(`Delete week "${w.name}"? This cannot be undone.`)) return;
+  try {
+    await api({ action: 'deleteWeek', id: currentWeekId });
+    await loadData();
+    currentWeekId = getWeeks()[0]?.id || null;
+    renderWeekSelect();
+    renderAll();
+    toast("Week deleted");
+  } catch(e) { toast(e.message, "error"); }
+}
+function switchWeek(id) { currentWeekId = id; renderAll(); }
+function renderWeekSelect() {
+  const sel = document.getElementById('weekSelect');
+  const weeks = getWeeks();
+  sel.innerHTML = weeks.length
+    ? weeks.map(w => `<option value="${w.id}" ${w.id===currentWeekId?'selected':''}>${escHtml(w.name)}</option>`).join('')
+    : '<option value="">— No weeks —</option>';
+  if (!currentWeekId && weeks.length) currentWeekId = weeks[0].id;
+}
+
+// ══════════════════════════════════════════════
+//  RENDER ALL
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderWeekBanner();
+  renderLeaders();
+  renderComplaints();
+  renderTrials();
+  renderR4s();
+  renderHistory();
+}
+
+function renderWeekBanner() {
+  const w = currentWeekId ? getWeek(currentWeekId) : null;
+  document.getElementById('weekBannerName').textContent = w ? w.name : 'No week selected';
+  document.getElementById('weekBannerDates').textContent = w
+    ? ([w.start, w.end].filter(Boolean).join(' → ') || w.notes || 'No dates set')
+    : 'Create a new week to begin';
+}
+
+// ══════════════════════════════════════════════
+//  LEADERS
+// ══════════════════════════════════════════════
+function weekLeaders() { return (data.leaders||[]).filter(l => l.weekId === currentWeekId); }
+
+function openAddLeaderModal() {
+  editingId = null;
+  document.getElementById('leaderModalTitle').textContent = 'ADD LEADER';
+  ['lm-name','lm-role','lm-notes'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('lm-rank').value = 'r4';
+  showModal('leaderModal');
+}
+function openEditLeaderModal(id) {
+  const l = (data.leaders||[]).find(x => x.id === id);
+  editingId = id;
+  document.getElementById('leaderModalTitle').textContent = 'EDIT LEADER';
+  document.getElementById('lm-name').value = l.name || '';
+  document.getElementById('lm-rank').value = l.rank || 'r4';
+  document.getElementById('lm-role').value = l.role || '';
+  document.getElementById('lm-notes').value = l.notes || '';
+  showModal('leaderModal');
+}
+async function saveLeader() {
+  const name = document.getElementById('lm-name').value.trim();
+  if (!name) { alert('Name required'); return; }
+  try {
+    await api({ action:'saveLeader', id: editingId||'new', weekId: currentWeekId, name,
+      rank: document.getElementById('lm-rank').value,
+      role: document.getElementById('lm-role').value,
+      notes: document.getElementById('lm-notes').value });
+    closeModal('leaderModal');
+    await loadData();
+    renderLeaders();
+    toast("Leader saved ✓");
+  } catch(e) { toast(e.message,"error"); }
+}
+async function toggleLeaderField(id, field) {
+  if (!isAdmin) return;
+  // Optimistic update
+  const l = data.leaders.find(x => x.id === id);
+  if (l) l[field] = !l[field];
+  renderLeaders();
+  try {
+    const res = await api({ action:'toggleLeader', id, field });
+    if (l) l[field] = res.value;
+    renderLeaders();
+  } catch(e) { toast(e.message,"error"); await loadData(); renderLeaders(); }
+}
+async function deleteLeader(id) {
+  if (!confirm('Remove this leader?')) return;
+  try {
+    await api({ action:'deleteLeader', id });
+    await loadData(); renderLeaders(); toast("Removed");
+  } catch(e) { toast(e.message,"error"); }
+}
+
+function renderLeaders() {
+  const leaders = weekLeaders();
+  const container = document.getElementById('leaderList');
+  if (leaders.length === 0) {
+    container.innerHTML = `<div class="empty-notice"><div class="icon">📡</div>No leaders logged for this week.</div>`;
+    document.getElementById('activityStats').innerHTML = '';
+    return;
+  }
+  const adCount = leaders.filter(l => l.recruitAd).length;
+  const intCount = leaders.filter(l => l.memberInteraction).length;
+  const actCount = leaders.filter(l => l.allianceActivity).length;
+  document.getElementById('activityStats').innerHTML = `
+    <div class="stat-box"><div class="stat-val">${leaders.length}</div><div class="stat-label">Leaders</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--green)">${adCount}</div><div class="stat-label">Recruit Ads</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--accent)">${intCount}</div><div class="stat-label">Interactions</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--accent2)">${actCount}</div><div class="stat-label">Alliance Active</div></div>`;
+  container.innerHTML = leaders.map(l => {
+    const rb = l.rank==='r4' ? `<span class="rank-badge rank-r4">R4</span>` :
+               l.rank==='r5' ? `<span class="rank-badge rank-r4" style="background:rgba(255,107,53,.15);color:var(--accent3);border-color:rgba(255,107,53,.3)">R5</span>` :
+               `<span class="rank-badge rank-trial">TRIAL</span>`;
+    const dis = isAdmin ? '' : 'disabled';
+    return `<div class="leader-row">
+      <div><div class="leader-name">${rb} ${escHtml(l.name)}</div>${l.role?`<div style="font-size:11px;color:var(--text-dim);margin-top:3px">${escHtml(l.role)}</div>`:''}</div>
+      <div class="toggle-group"><span class="toggle-label">Recruit Ad</span><button class="toggle ${l.recruitAd?'on':'off'}" ${dis} onclick="toggleLeaderField('${l.id}','recruitAd')"></button></div>
+      <div class="toggle-group"><span class="toggle-label">Member Interaction</span><button class="toggle ${l.memberInteraction?'on':'off'}" ${dis} onclick="toggleLeaderField('${l.id}','memberInteraction')"></button></div>
+      <div class="toggle-group"><span class="toggle-label">Alliance Activity</span><button class="toggle ${l.allianceActivity?'on':'off'}" ${dis} onclick="toggleLeaderField('${l.id}','allianceActivity')"></button></div>
+      <div style="font-size:12px;color:var(--text-dim)">${escHtml(l.notes||'—')}</div>
+      <div style="display:flex;gap:6px;">${isAdmin?`<button class="btn btn-ghost btn-sm" onclick="openEditLeaderModal('${l.id}')">✏️</button><button class="btn btn-danger btn-sm" onclick="deleteLeader('${l.id}')">✕</button>`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+//  COMPLAINTS
+// ══════════════════════════════════════════════
+function weekComplaints() { return (data.complaints||[]).filter(c => c.weekId === currentWeekId); }
+
+function openAddComplaintModal() {
+  editingId = null;
+  document.getElementById('complaintModalTitle').textContent = 'LOG COMPLAINT';
+  ['cm-from','cm-against','cm-text','cm-resolution'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cm-severity').value='low'; document.getElementById('cm-status').value='open';
+  showModal('complaintModal');
+}
+function openEditComplaintModal(id) {
+  const c = (data.complaints||[]).find(x=>x.id===id);
+  editingId=id;
+  document.getElementById('complaintModalTitle').textContent='EDIT COMPLAINT';
+  document.getElementById('cm-from').value=c.from||''; document.getElementById('cm-against').value=c.against||'';
+  document.getElementById('cm-text').value=c.text||''; document.getElementById('cm-severity').value=c.severity||'low';
+  document.getElementById('cm-status').value=c.status||'open'; document.getElementById('cm-resolution').value=c.resolution||'';
+  showModal('complaintModal');
+}
+async function saveComplaint() {
+  if (!document.getElementById('cm-text').value.trim()) { alert('Details required'); return; }
+  try {
+    await api({ action:'saveComplaint', id:editingId||'new', weekId:currentWeekId,
+      from:document.getElementById('cm-from').value,
+      against:document.getElementById('cm-against').value,
+      text:document.getElementById('cm-text').value,
+      severity:document.getElementById('cm-severity').value,
+      status:document.getElementById('cm-status').value,
+      resolution:document.getElementById('cm-resolution').value });
+    closeModal('complaintModal'); await loadData(); renderComplaints(); toast("Complaint saved ✓");
+  } catch(e) { toast(e.message,"error"); }
+}
+async function deleteComplaint(id) {
+  if (!confirm('Delete complaint?')) return;
+  try { await api({action:'deleteComplaint',id}); await loadData(); renderComplaints(); toast("Deleted"); }
+  catch(e) { toast(e.message,"error"); }
+}
+function renderComplaints() {
+  const list = weekComplaints();
+  const container = document.getElementById('complaintList');
+  if (!list.length) { container.innerHTML=`<div class="empty-notice"><div class="icon">✅</div>No complaints logged this week.</div>`; return; }
+  container.innerHTML = list.map(c => `
+    <div class="complaint-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="tag tag-severity-${c.severity}">${c.severity.toUpperCase()}</span>
+          <span class="tag ${c.status==='resolved'?'tag-resolved':'tag-open'}">${c.status.toUpperCase()}</span>
+          ${c.against?`<span style="font-size:11px;color:var(--text-dim)">re: <strong style="color:var(--text)">${escHtml(c.against)}</strong></span>`:''}
+        </div>
+        ${isAdmin?`<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="openEditComplaintModal('${c.id}')">✏️</button><button class="btn btn-danger btn-sm" onclick="deleteComplaint('${c.id}')">✕</button></div>`:''}
+      </div>
+      <div style="font-size:13px;color:var(--text)">${escHtml(c.text)}</div>
+      ${c.resolution?`<div style="margin-top:8px;padding:8px;background:rgba(0,200,255,.05);border-radius:6px;font-size:12px;color:var(--text-dim)">📋 Resolution: ${escHtml(c.resolution)}</div>`:''}
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px">Reported by: <strong style="color:var(--text)">${escHtml(c.from||'Anonymous')}</strong>${c.date?` · ${c.date}`:''}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+//  TRIALS
+// ══════════════════════════════════════════════
+function weekTrials() { return (data.trials||[]).filter(t => t.weekId === currentWeekId); }
+
+function openAddTrialModal() {
+  editingId=null;
+  document.getElementById('trialModalTitle').textContent='ADD TRIAL OFFICER';
+  ['tm-name','tm-resp','tm-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('tm-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('tm-status').value='observing';
+  showModal('trialModal');
+}
+function openEditTrialModal(id) {
+  const t=(data.trials||[]).find(x=>x.id===id); editingId=id;
+  document.getElementById('trialModalTitle').textContent='EDIT TRIAL OFFICER';
+  document.getElementById('tm-name').value=t.name||''; document.getElementById('tm-date').value=t.date||'';
+  document.getElementById('tm-resp').value=t.resp||''; document.getElementById('tm-notes').value=t.notes||'';
+  document.getElementById('tm-status').value=t.status||'observing';
+  showModal('trialModal');
+}
+async function saveTrial() {
+  if (!document.getElementById('tm-name').value.trim()) { alert('Name required'); return; }
+  try {
+    await api({ action:'saveTrial', id:editingId||'new', weekId:currentWeekId,
+      name:document.getElementById('tm-name').value,
+      date:document.getElementById('tm-date').value,
+      resp:document.getElementById('tm-resp').value,
+      notes:document.getElementById('tm-notes').value,
+      status:document.getElementById('tm-status').value });
+    closeModal('trialModal'); await loadData(); renderTrials(); toast("Trial officer saved ✓");
+  } catch(e) { toast(e.message,"error"); }
+}
+async function deleteTrial(id) {
+  if (!confirm('Remove trial officer?')) return;
+  try { await api({action:'deleteTrial',id}); await loadData(); renderTrials(); toast("Removed"); }
+  catch(e) { toast(e.message,"error"); }
+}
+function renderTrials() {
+  const list=weekTrials(); const container=document.getElementById('trialList');
+  if (!list.length) { container.innerHTML=`<div class="empty-notice"><div class="icon">🔬</div>No trial officers for this week.</div>`; return; }
+  const sc={observing:'var(--accent2)',promoted:'var(--green)',dismissed:'var(--red)'};
+  const si={observing:'👁',promoted:'⭐',dismissed:'✕'};
+  container.innerHTML = list.map(t=>`
+    <div class="card" style="border-left:3px solid ${sc[t.status]||'var(--border)'}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:white">${escHtml(t.name)}</span><span class="rank-badge rank-trial">${si[t.status]} ${(t.status||'observing').toUpperCase()}</span></div>
+          ${t.date?`<div style="font-size:11px;color:var(--text-dim);margin-top:3px">Trial started: ${t.date}</div>`:''}
+        </div>
+        ${isAdmin?`<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="openEditTrialModal('${t.id}')">✏️ Edit</button><button class="btn btn-danger btn-sm" onclick="deleteTrial('${t.id}')">✕</button></div>`:''}
+      </div>
+      ${t.resp?`<div style="margin-bottom:8px"><span style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;font-family:'Share Tech Mono'">Responsibilities</span><div style="font-size:13px;margin-top:4px">${escHtml(t.resp)}</div></div>`:''}
+      ${t.notes?`<div><span style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;font-family:'Share Tech Mono'">Observations</span><div style="font-size:13px;color:var(--text-dim);margin-top:4px">${escHtml(t.notes)}</div></div>`:''}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+//  R4s
+// ══════════════════════════════════════════════
+function openAddR4Modal() {
+  editingId=null;
+  document.getElementById('r4ModalTitle').textContent='ADD R4 OFFICER';
+  ['rm-name','rm-role','rm-resp','rm-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('rm-date').value=''; document.getElementById('rm-status').value='active';
+  showModal('r4Modal');
+}
+function openEditR4Modal(id) {
+  const r=(data.r4s||[]).find(x=>x.id===id); editingId=id;
+  document.getElementById('r4ModalTitle').textContent='EDIT R4';
+  document.getElementById('rm-name').value=r.name||''; document.getElementById('rm-role').value=r.role||'';
+  document.getElementById('rm-resp').value=r.resp||''; document.getElementById('rm-date').value=r.date||'';
+  document.getElementById('rm-status').value=r.status||'active'; document.getElementById('rm-notes').value=r.notes||'';
+  showModal('r4Modal');
+}
+async function saveR4() {
+  if (!document.getElementById('rm-name').value.trim()) { alert('Name required'); return; }
+  try {
+    await api({ action:'saveR4', id:editingId||'new',
+      name:document.getElementById('rm-name').value,
+      role:document.getElementById('rm-role').value,
+      resp:document.getElementById('rm-resp').value,
+      date:document.getElementById('rm-date').value,
+      status:document.getElementById('rm-status').value,
+      notes:document.getElementById('rm-notes').value });
+    closeModal('r4Modal'); await loadData(); renderR4s(); toast("R4 saved ✓");
+  } catch(e) { toast(e.message,"error"); }
+}
+async function deleteR4(id) {
+  if (!confirm('Remove R4 from roster?')) return;
+  try { await api({action:'deleteR4',id}); await loadData(); renderR4s(); toast("Removed"); }
+  catch(e) { toast(e.message,"error"); }
+}
+function renderR4s() {
+  const grid=document.getElementById('r4Grid'); const list=data.r4s||[];
+  if (!list.length) { grid.innerHTML=`<div class="empty-notice" style="grid-column:1/-1"><div class="icon">⭐</div>No R4s on roster yet.</div>`; return; }
+  const sc={active:'var(--green)',inactive:'var(--red)','on-leave':'orange'};
+  grid.innerHTML = list.map(r=>`
+    <div class="r4-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div style="font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:white">${escHtml(r.name)}</div>
+        ${isAdmin?`<div style="display:flex;gap:4px"><button class="btn btn-ghost btn-sm" onclick="openEditR4Modal('${r.id}')">✏️</button><button class="btn btn-danger btn-sm" onclick="deleteR4('${r.id}')">✕</button></div>`:''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="font-size:12px;color:var(--accent)">${escHtml(r.role||'No role assigned')}</div>
+        <span style="font-size:10px;color:${sc[r.status]||'var(--text-dim)'};font-family:'Share Tech Mono'">● ${(r.status||'active').toUpperCase()}</span>
+      </div>
+      ${r.resp?`<div style="font-size:12px;color:var(--text-dim)">${escHtml(r.resp)}</div>`:''}
+      ${r.date?`<div style="font-size:11px;color:var(--text-dim);margin-top:8px">R4 since: ${r.date}</div>`:''}
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════════
+function renderHistory() {
+  const container=document.getElementById('historyList'); const weeks=getWeeks();
+  if (!weeks.length) { container.innerHTML=`<div class="empty-notice"><div class="icon">🕰</div>No weeks recorded yet.</div>`; return; }
+  container.innerHTML = weeks.map(w=>{
+    const leaders=(data.leaders||[]).filter(l=>l.weekId===w.id);
+    const complaints=(data.complaints||[]).filter(c=>c.weekId===w.id);
+    const trials=(data.trials||[]).filter(t=>t.weekId===w.id);
+    const adCount=leaders.filter(l=>l.recruitAd).length;
+    const isCur=w.id===currentWeekId;
+    return `<div class="history-week">
+      <div class="history-week-header" onclick="toggleHistory('h${w.id}')">
+        <div>
+          <h3 style="font-family:'Orbitron',monospace;font-size:12px;color:white">${isCur?'📡 ':''}${escHtml(w.name)} ${isCur?'<span style="font-size:10px;color:var(--accent);font-family:Share Tech Mono">CURRENT</span>':''}</h3>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:3px">${[w.start,w.end].filter(Boolean).join(' → ')||'No dates'} · ${leaders.length} leaders · ${complaints.length} complaints</div>
+        </div>
+        <span class="expand-icon" id="icon-h${w.id}">▶</span>
+      </div>
+      <div class="history-week-body" id="h${w.id}">
+        <div class="stats-row" style="margin-bottom:16px">
+          <div class="stat-box"><div class="stat-val">${leaders.length}</div><div class="stat-label">Leaders</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--green)">${adCount}</div><div class="stat-label">Recruit Ads</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--red)">${complaints.filter(c=>c.status==='open').length}</div><div class="stat-label">Open Complaints</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--accent2)">${trials.length}</div><div class="stat-label">Trials</div></div>
+        </div>
+        ${w.notes?`<div style="font-size:13px;color:var(--text-dim);margin-bottom:12px;padding:10px;background:rgba(255,255,255,.02);border-radius:6px">${escHtml(w.notes)}</div>`:''}
+        ${leaders.length?`
+          <div style="font-family:'Share Tech Mono';font-size:10px;color:var(--text-dim);margin-bottom:8px">LEADERS</div>
+          ${leaders.map(l=>`<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
+            <span style="color:white;min-width:130px">${escHtml(l.name)}</span>
+            <span class="dot ${l.recruitAd?'dot-green':'dot-red'}"></span><span style="font-size:10px;color:var(--text-dim)">Ad</span>
+            <span class="dot ${l.memberInteraction?'dot-green':'dot-red'}"></span><span style="font-size:10px;color:var(--text-dim)">Interaction</span>
+            <span class="dot ${l.allianceActivity?'dot-green':'dot-red'}"></span><span style="font-size:10px;color:var(--text-dim)">Activity</span>
+          </div>`).join('')}` : ''}
+        <div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="switchWeek('${w.id}');document.getElementById('weekSelect').value='${w.id}';switchTab('activity',null)">Go to this week →</button></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleHistory(id) {
+  document.getElementById(id).classList.toggle('open');
+  document.getElementById('icon-'+id).classList.toggle('open');
+}
+
+// ══════════════════════════════════════════════
+//  TABS / MODAL / UTILS
+// ══════════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click',e=>{ if(e.target===el) el.classList.add('hidden'); });
+});
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toast(msg, type='success') {
+  const wrap=document.getElementById('toast');
+  const el=document.createElement('div');
+  el.className='toast-item'+(type==='error'?' error':'');
+  el.innerHTML=(type==='error'?'❌ ':'✅ ')+msg;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+function buildStars() {
+  const sf=document.getElementById('starfield');
+  for(let i=0;i<140;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*2+0.5;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${2+Math.random()*4}s;--op:${0.2+Math.random()*0.6}`;
+    sf.appendChild(s);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+(async () => {
+  buildStars();
+
+  if (API_URL === "YOUR_APPS_SCRIPT_URL_HERE") {
+    document.getElementById('loaderMsg').textContent = "⚠️ Please set your API_URL in the HTML file";
+    setTimeout(()=>{
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+    }, 2000);
+    return;
+  }
+
+  try {
+    document.getElementById('loaderMsg').textContent = "Syncing with Google Sheets...";
+    await loadData();
+
+    // Restore session
+    const savedPwd = sessionStorage.getItem('sb_pwd');
+    if (savedPwd) {
+      const res = await api({ action:'checkAuth', pwd:savedPwd });
+      if (res.authed) { pwd=savedPwd; isAdmin=true; }
+    }
+
+    const weeks = getWeeks();
+    if (weeks.length) currentWeekId = weeks[0].id;
+
+    renderWeekSelect();
+    setAdminUI(isAdmin);
+
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+  } catch(e) {
+    document.getElementById('loaderMsg').textContent = "❌ Failed to connect: " + e.message;
+  }
+})();
+</script>
+</body>
+</html>
